@@ -1,0 +1,23 @@
+# Local model weights & auto-created models directory
+*.gguf
+*.bin
+models/
+
+# C.A.T.S. runtime caches & tool-generated local data
+*.vec_cache.json
+*.vec_cache.pkl
+*.tmp
+tools/system_ANALYSIS/scan_history.json
+tools/knowledge_LIVE/documents/
+tools/knowledge_LIVE/knowledge_db.jsonl
+tools/knowledge_LIVE/knowledge_vectors.npy
+
+# Local secrets / env files
+.env
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
