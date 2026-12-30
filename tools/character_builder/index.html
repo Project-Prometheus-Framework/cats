@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C.A.T.S. — Character Builder</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><defs><linearGradient id='orb-spectrum-grid' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%23ff3b30'/><stop offset='20%' stop-color='%23ffcc00'/><stop offset='40%' stop-color='%234cd964'/><stop offset='60%' stop-color='%235ac8fa'/><stop offset='80%' stop-color='%235856d6'/><stop offset='100%' stop-color='%23ff2d55'/></linearGradient></defs><circle cx='100' cy='100' r='90' fill='white' stroke='url(%23orb-spectrum-grid)' stroke-width='8'/><g transform='translate(0, -11)'><path d='M 40 150 C 40 100, 50 80, 58 68 L 70 68 L 85 80 L 115 80 L 135 50 C 145 70, 160 100, 160 150 Z' fill='none' stroke='url(%23orb-spectrum-grid)' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/><rect x='70' y='103' width='10' height='20' rx='5' fill='none' stroke='url(%23orb-spectrum-grid)' stroke-width='4.5'/><rect x='122.5' y='103' width='5' height='20' rx='2.5' fill='url(%23orb-spectrum-grid)'/></g></svg>">
+    <style>
+        * { box-sizing: border-box; }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+        }
+
+        body.light-theme { background-color: #ebedf3; color: #1e2029; color-scheme: light; }
+        body.dark-theme  { background-color: #0d0d12; color: rgba(255, 255, 255, 0.9); color-scheme: dark; }
+
+        .ui-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            padding: 24px 30px 16px 30px;
+            gap: 16px;
+        }
+
+        /* --- TOP BAR --- */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex: none;
+        }
+
+        .header {
+            font-size: 0.9rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            padding-left: 14px;
+            font-weight: bold;
+        }
+        .light-theme .header { border-left: 3px solid #1e2029; }
+        .dark-theme .header  { border-left: 3px solid #ffffff; }
+
+        .top-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            padding: 0;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: inherit;
+        }
+        .light-theme .icon-btn:hover { background: rgba(0, 0, 0, 0.07); }
+        .dark-theme .icon-btn:hover  { background: rgba(255, 255, 255, 0.1); }
+
+        .card {
+            border-radius: 10px;
+            border: 1px solid transparent;
+        }
+        .light-theme .card { background: #ffffff; border-color: rgba(0, 0, 0, 0.07); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04); }
+        .dark-theme .card  { background: #1a1a24; border-color: rgba(255, 255, 255, 0.07); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); }
+
+        /* --- SPLIT WORKSPACE --- */
+        .builder-workspace {
+            display: flex;
+            flex: 1;
+            gap: 16px;
+            min-height: 0;
+        }
+
+        .roster-sidebar {
+            width: 250px;
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+            gap: 10px;
+            flex: none;
+        }
+
+        .sidebar-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .roster-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .roster-btn {
+            width: 100%;
+            text-align: left;
+            padding: 10px 12px;
+            background: transparent;
+            border: 1px solid transparent;
+            font-family: inherit;
+            color: inherit;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 0.82rem;
+            letter-spacing: 0.5px;
+            text-transform: none;
+            font-weight: normal;
+            word-break: break-word;
+            position: relative;
+        }
+        .light-theme .roster-btn { color: rgba(0, 0, 0, 0.65); }
+        .dark-theme .roster-btn  { color: rgba(255, 255, 255, 0.65); }
+        .light-theme .roster-btn:hover { background: rgba(0, 0, 0, 0.04); color: #1e2029; }
+        .dark-theme .roster-btn:hover  { background: rgba(255, 255, 255, 0.06); color: #ffffff; }
+        .light-theme .roster-btn.active {
+            background: #f4f5f8;
+            color: #1e2029;
+            font-weight: bold;
+            border-color: rgba(0, 0, 0, 0.14);
+        }
+        .dark-theme .roster-btn.active {
+            background: #121218;
+            color: #ffffff;
+            font-weight: bold;
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+        .roster-btn.active::before {
+            content: '';
+            position: absolute;
+            top: 0; bottom: 0; left: 0; width: 3px;
+            background: linear-gradient(180deg, #ff3b30, #ffcc00, #4cd964, #5ac8fa, #5856d6, #ff2d55);
+            border-top-left-radius: 4px;
+            border-bottom-left-radius: 4px;
+        }
+
+        .main-editor-scroll {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            overflow-y: auto;
+        }
+
+        .section-heading {
+            font-size: 0.72rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            opacity: 0.65;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .input-wrapper { display: flex; flex-direction: column; gap: 4px; }
+
+        .dynamic-parameters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(45%, 1fr));
+            gap: 14px;
+        }
+
+        input[type="text"], textarea, select {
+            font-family: inherit;
+            padding: 9px 12px;
+            font-size: 0.85rem;
+            border-radius: 6px;
+            outline: none;
+            width: 100%;
+        }
+        .light-theme input[type="text"], .light-theme textarea, .light-theme select {
+            background: #f4f5f8; border: 1px solid rgba(0, 0, 0, 0.12); color: #1e2029;
+        }
+        .light-theme input[type="text"]:focus, .light-theme textarea:focus, .light-theme select:focus {
+            background: #ffffff; border-color: rgba(0, 0, 0, 0.3);
+        }
+        .dark-theme input[type="text"], .dark-theme textarea, .dark-theme select {
+            background: #121218; border: 1px solid rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.9);
+        }
+        .dark-theme input[type="text"]:focus, .dark-theme textarea:focus, .dark-theme select:focus {
+            background: #161620; border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        textarea { min-height: 75px; resize: vertical; }
+        .large-textbox { min-height: 150px; }
+
+        .knowledge-badge {
+            font-size: 0.72rem;
+            margin-top: 3px;
+            min-height: 16px;
+        }
+        .badge-valid   { color: #2eb84a; font-weight: bold; }
+        .badge-missing { color: #ff9500; font-weight: bold; }
+        .badge-error   { color: #ff3b30; font-weight: bold; }
+        .badge-empty   { opacity: 0.5; }
+
+        .memory-block-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 10px;
+            align-items: flex-start;
+        }
+        .memory-field { flex: 1; }
+        .memory-remove-action {
+            padding: 6px 10px;
+            margin-top: 22px;
+            background: transparent;
+            border: none;
+            color: #ff3b30;
+            cursor: pointer;
+            opacity: 0.7;
+        }
+        .memory-remove-action:hover { opacity: 1; }
+
+        /* --- BUTTONS (MATCHING MAIN INDEX.HTML TAB LANGUAGE) --- */
+        button {
+            border: 1px solid transparent;
+            padding: 9px 18px;
+            font-family: inherit;
+            font-size: 0.76rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-radius: 4px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .light-theme .base-ui-btn {
+            background: #ffffff;
+            color: rgba(0, 0, 0, 0.65);
+            border-color: rgba(0, 0, 0, 0.12);
+        }
+        .light-theme .base-ui-btn:hover {
+            background: #f4f5f8;
+            color: #1e2029;
+            border-color: rgba(0, 0, 0, 0.22);
+        }
+        .dark-theme .base-ui-btn {
+            background: #1a1a24;
+            color: rgba(255, 255, 255, 0.65);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+        .dark-theme .base-ui-btn:hover {
+            background: #232330;
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.24);
+        }
+
+        /* Static 3px top rainbow bar (exact match to main .tab-btn.active-btn) */
+        .light-theme .active-accent-btn {
+            background: #ffffff;
+            color: #1e2029;
+            border-color: rgba(0, 0, 0, 0.2);
+        }
+        .dark-theme .active-accent-btn {
+            background: #1a1a24;
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+        .active-accent-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 3px;
+            background: linear-gradient(90deg, #ff3b30, #ffcc00, #4cd964, #5ac8fa, #5856d6, #ff2d55);
+            border-top-left-radius: 4px;
+            border-top-right-radius: 4px;
+        }
+
+        .destructive-btn {
+            color: #ff3b30 !important;
+            border-color: rgba(255, 59, 48, 0.55) !important;
+            background: rgba(255, 59, 48, 0.08) !important;
+        }
+        .destructive-btn:hover {
+            background: rgba(255, 59, 48, 0.16) !important;
+            border-color: #ff3b30 !important;
+        }
+
+        .editor-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(150, 150, 150, 0.2);
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* --- PREFLIGHT IMPORT MODAL --- */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+        }
+        .modal-backdrop.open { display: flex; }
+
+        .modal-card {
+            width: 100%;
+            max-width: 560px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-title {
+            font-size: 0.9rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin: 0;
+        }
+        .preflight-box {
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(150, 150, 150, 0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.8rem;
+        }
+        .preflight-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .pill {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.68rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .pill-ok   { background: rgba(76, 217, 100, 0.14); color: #2eb84a; }
+        .pill-warn { background: rgba(255, 149, 0, 0.15); color: #ff9500; }
+        .pill-info { background: rgba(90, 200, 250, 0.15); color: #2c9cd6; }
+
+        .warning-list {
+            margin: 0;
+            padding-left: 18px;
+            color: #ff9500;
+            font-size: 0.78rem;
+            line-height: 1.5;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(150, 150, 150, 0.18);
+        }
+    </style>
+</head>
+<body class="light-theme">
+
+    <input type="file" id="importFileInput" accept=".json,.cats.json" style="display:none" onchange="handleImportFileSelection(event)">
+
+    <div class="ui-container">
+        <div class="top-bar">
+            <div class="header" id="runtimeStatus">CORE STATUS: LOADING...</div>
+            <div class="top-controls">
+                <button class="base-ui-btn destructive-btn" onclick="executeShutdownSequence()">Return to Chat (Shutdown)</button>
+                <button class="icon-btn" onclick="toggleThemeSystem()" title="Toggle Theme">
+                    <svg id="icon-theme-dark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg id="icon-theme-light" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="builder-workspace">
+            <!-- SIDEBAR -->
+            <div class="roster-sidebar card">
+                <div class="sidebar-actions">
+                    <button class="base-ui-btn active-accent-btn" onclick="initiateBlankTemplate()">+ New Tutor</button>
+                    <button class="base-ui-btn" onclick="document.getElementById('importFileInput').click()">Import .cats.json</button>
+                </div>
+                <div style="height: 1px; background: rgba(150,150,150,0.18);"></div>
+                <div class="roster-list" id="sidebarContainer"></div>
+            </div>
+
+            <!-- MAIN EDITOR -->
+            <div class="main-editor-scroll card" id="formContainer">
+                <div class="input-wrapper">
+                    <div class="section-heading">Tutor Identity (Key Name)</div>
+                    <input type="text" id="rootCharacterKey" placeholder="e.g., Physics Tutor (Gemma 4 E2B)" style="font-size: 1.05rem; font-weight: bold;">
+                </div>
+
+                <div>
+                    <div class="section-heading" style="margin-bottom: 10px;">
+                        <span>Configuration Attributes</span>
+                        <button class="base-ui-btn" style="padding: 5px 10px; font-size: 0.68rem;" onclick="rescanLocalFolders()">Rescan Folders</button>
+                    </div>
+                    <div class="dynamic-parameters-grid" id="dynamicFieldsContainer"></div>
+                </div>
+
+                <div class="input-wrapper">
+                    <div class="section-heading">System Prompt &amp; Tool Instructions</div>
+                    <textarea id="systemPromptInstruction" class="large-textbox" placeholder="Define the tutor's persona, subject scope, and any tool-trigger instructions..."></textarea>
+                </div>
+
+                <div>
+                    <div class="section-heading">
+                        <span>Core Memory (&lt;core_memory&gt; Q&amp;A Pairs)</span>
+                        <button class="base-ui-btn" style="padding: 5px 10px; font-size: 0.68rem;" onclick="appendMemoryBlock('', '')">+ Add Pair</button>
+                    </div>
+                    <div id="coreMemoryStack" style="margin-top: 8px;"></div>
+                </div>
+
+                <div class="editor-footer">
+                    <div style="display: flex; gap: 10px;">
+                        <button class="base-ui-btn destructive-btn" id="actionDelete" onclick="commitEntryDestruction()">Delete Tutor</button>
+                        <button class="base-ui-btn" id="actionExport" onclick="exportActiveCartridge()">Export .cats.json</button>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="base-ui-btn" onclick="runtimeFetchDatabase()">Discard Changes</button>
+                        <button class="base-ui-btn active-accent-btn" onclick="packageAndSerializeDatabase()">Save Changes</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- IMPORT PREFLIGHT MODAL -->
+    <div class="modal-backdrop" id="importModal">
+        <div class="modal-card card">
+            <h3 class="modal-title">Import Tutor Cartridge — Preflight Check</h3>
+
+            <div class="input-wrapper">
+                <label class="section-heading">Save Tutor As</label>
+                <input type="text" id="importTargetName" placeholder="Tutor name...">
+                <div id="importCollisionHint" class="knowledge-badge badge-missing" style="display:none;">
+                    A tutor with this name already exists. Keep the name to overwrite, or rename to import as a copy.
+                </div>
+            </div>
+
+            <div class="preflight-box" id="importSummaryBox"></div>
+
+            <div class="input-wrapper">
+                <label class="section-heading">Local Base Model Mapping</label>
+                <select id="importModelSelect"></select>
+            </div>
+
+            <ul class="warning-list" id="importWarningsList" style="display:none;"></ul>
+
+            <div class="modal-actions">
+                <button class="base-ui-btn" onclick="closeImportModal()">Cancel</button>
+                <button class="base-ui-btn active-accent-btn" onclick="confirmCartridgeImport()">Unpack &amp; Import Tutor</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_FIELDS = [
+            "base_model",
+            "adapter_path",
+            "knowledge_path",
+            "wait_message"
+        ];
+
+        const DEFAULT_WAIT_MESSAGE = "Organizing older conversation turns into history memory...";
+        const DEPRECATED_FIELDS = new Set(["kv_path", "vector_path"]);
+
+        const SELECT_CONFIG = {
+            base_model: {
+                assetKey: "models",
+                emptyLabel: "Auto-load default .gguf in models/"
+            },
+            adapter_path: {
+                assetKey: "adapters",
+                emptyLabel: "None (models/adapters/*.gguf)"
+            },
+            knowledge_path: {
+                assetKey: "knowledge_files",
+                emptyLabel: "None (characters/*.json)"
+            }
+        };
+
+        const FIELD_PLACEHOLDERS = {
+            wait_message: "Message shown after 3K -> 1.5K memory eviction"
+        };
+
+        let isDarkTheme = false;
+        let databasePayload = {};
+        let scannedAssets = { models: [], adapters: [], knowledge_files: [] };
+        let activeSelectedKeyName = null;
+        let pendingImportCartridge = null;
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function toggleThemeSystem() {
+            isDarkTheme = !isDarkTheme;
+            document.body.className = isDarkTheme ? "dark-theme" : "light-theme";
+            document.getElementById("icon-theme-dark").style.display = isDarkTheme ? "none" : "block";
+            document.getElementById("icon-theme-light").style.display = isDarkTheme ? "block" : "none";
+        }
+
+        function updateStatus(message, isError = false) {
+            const el = document.getElementById("runtimeStatus");
+            if (!el) return;
+            el.innerText = message;
+            el.style.color = isError ? "#ff3b30" : "";
+        }
+
+        async function executeShutdownSequence() {
+            if (!confirm("Save changes and return control to C.A.T.S.?")) return;
+            updateStatus("CORE STATUS: SHUTTING DOWN...");
+            try {
+                const charKey = document.getElementById("rootCharacterKey").value.trim();
+                if (charKey) {
+                    await packageAndSerializeDatabase(true);
+                }
+                await fetch("/api/shutdown", { method: "POST" });
+                window.close();
+                document.body.innerHTML = `
+                    <div style="height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:12px; font-size:1.1rem;">
+                        <strong style="color:#2eb84a;">CHARACTER BUILDER CLOSED</strong>
+                        <span>You may close this tab and return to the C.A.T.S. chat window.</span>
+                    </div>`;
+            } catch (err) {
+                updateStatus(`CORE STATUS ERROR: ${err.message}`, true);
+            }
+        }
+
+        async function fetchScannedAssets() {
+            try {
+                const res = await fetch("/api/assets");
+                if (res.ok) scannedAssets = await res.json();
+            } catch (err) {
+                console.warn("Could not fetch scanned assets:", err);
+            }
+        }
+
+        async function rescanLocalFolders() {
+            updateStatus("CORE STATUS: RESCANNING FOLDERS...");
+            const currentValues = {};
+            document.querySelectorAll("#dynamicFieldsContainer [data-field-key]").forEach(el => {
+                currentValues[el.getAttribute("data-field-key")] = el.value;
+            });
+
+            await fetchScannedAssets();
+            renderDynamicFields(currentValues);
+            updateStatus("CORE STATUS: FOLDERS UPDATED");
+        }
+
+        async function runtimeFetchDatabase() {
+            updateStatus("CORE STATUS: LOADING CHARACTERS...");
+            try {
+                const response = await fetch("/api/characters");
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const data = await response.json();
+                databasePayload = data.characters || {};
+
+                await fetchScannedAssets();
+                renderSidebarInterface();
+
+                const charKeys = Object.keys(databasePayload);
+                if (charKeys.length > 0) {
+                    if (!activeSelectedKeyName || !databasePayload[activeSelectedKeyName]) {
+                        activeSelectedKeyName = charKeys[0];
+                    }
+                    loadCharacterToWorkspace(activeSelectedKeyName);
+                } else {
+                    initiateBlankTemplate();
+                }
+
+                updateStatus("CORE STATUS: READY");
+            } catch (err) {
+                updateStatus(`CORE STATUS ERROR: ${err.message}`, true);
+            }
+        }
+
+        function renderSidebarInterface() {
+            const sidebar = document.getElementById("sidebarContainer");
+            sidebar.innerHTML = "";
+
+            Object.keys(databasePayload).forEach(keyName => {
+                const btn = document.createElement("button");
+                btn.className = `roster-btn ${keyName === activeSelectedKeyName ? "active" : ""}`;
+                btn.innerText = keyName;
+                btn.onclick = () => loadCharacterToWorkspace(keyName);
+                sidebar.appendChild(btn);
+            });
+        }
+
+        function parseSystemPromptField(fullPrompt) {
+            if (!fullPrompt) return { instruction: "", memories: [] };
+
+            const memoryTagStart = fullPrompt.lastIndexOf("<core_memory>");
+            const memoryTagEnd = fullPrompt.lastIndexOf("</core_memory>");
+
+            if (memoryTagStart === -1 || memoryTagEnd === -1 || memoryTagEnd <= memoryTagStart) {
+                return { instruction: fullPrompt, memories: [] };
+            }
+
+            const instruction = fullPrompt.substring(0, memoryTagStart).trim();
+            const memoryInner = fullPrompt.substring(memoryTagStart + "<core_memory>".length, memoryTagEnd).trim();
+
+            const processedMemories = [];
+            const userBlocks = memoryInner.split(/PAST_USER:\s*/i);
+
+            userBlocks.slice(1).forEach(block => {
+                if (!block.trim()) return;
+                const match = block.match(/\r?\n([^\r\n:]+):\s*/);
+                if (match && match.index !== undefined) {
+                    const qText = block.substring(0, match.index).trim();
+                    const aText = block.substring(match.index + match[0].length).trim();
+                    processedMemories.push({ q: qText, a: aText });
+                }
+            });
+
+            if (memoryInner && processedMemories.length === 0) {
+                return { instruction: fullPrompt, memories: [] };
+            }
+
+            return { instruction, memories: processedMemories };
+        }
+
+        async function validateKnowledgePathField(rawPath) {
+            const badge = document.getElementById("knowledgeValidationBadge");
+            if (!badge) return;
+
+            if (!rawPath || !rawPath.trim()) {
+                badge.className = "knowledge-badge badge-empty";
+                badge.textContent = "No external FAQ file linked.";
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/validate_knowledge?path=${encodeURIComponent(rawPath.trim())}`);
+                const info = await res.json();
+                const cls =
+                    info.status === "valid" ? "badge-valid" :
+                    info.status === "missing" ? "badge-missing" :
+                    info.status === "error" ? "badge-error" : "badge-empty";
+                badge.className = `knowledge-badge ${cls}`;
+                badge.textContent = info.message || "";
+            } catch (err) {
+                badge.className = "knowledge-badge badge-error";
+                badge.textContent = "Validation unavailable.";
+            }
+        }
+
+        function renderDynamicFields(characterData = {}) {
+            const container = document.getElementById("dynamicFieldsContainer");
+            container.innerHTML = "";
+
+            const allAttrKeys = new Set(DEFAULT_FIELDS);
+            Object.keys(characterData).forEach(k => {
+                if (k !== "system_prompt" && !DEPRECATED_FIELDS.has(k)) {
+                    allAttrKeys.add(k);
+                }
+            });
+
+            allAttrKeys.forEach(attrKey => {
+                const wrapper = document.createElement("div");
+                wrapper.className = "input-wrapper";
+
+                const label = document.createElement("label");
+                label.className = "section-heading";
+                label.innerText = attrKey.replace(/_/g, " ");
+                wrapper.appendChild(label);
+
+                const currentVal = (characterData[attrKey] || "").trim();
+
+                if (SELECT_CONFIG[attrKey]) {
+                    const cfg = SELECT_CONFIG[attrKey];
+                    const select = document.createElement("select");
+                    select.setAttribute("data-field-key", attrKey);
+
+                    const emptyOpt = document.createElement("option");
+                    emptyOpt.value = "";
+                    emptyOpt.textContent = cfg.emptyLabel;
+                    select.appendChild(emptyOpt);
+
+                    const options = new Set(scannedAssets[cfg.assetKey] || []);
+                    if (currentVal) options.add(currentVal);
+
+                    Array.from(options).sort().forEach(pathVal => {
+                        const opt = document.createElement("option");
+                        opt.value = pathVal;
+                        opt.textContent = pathVal;
+                        if (pathVal === currentVal) opt.selected = true;
+                        select.appendChild(opt);
+                    });
+
+                    wrapper.appendChild(select);
+
+                    if (attrKey === "knowledge_path") {
+                        const badge = document.createElement("div");
+                        badge.id = "knowledgeValidationBadge";
+                        badge.className = "knowledge-badge badge-empty";
+                        wrapper.appendChild(badge);
+                        select.addEventListener("change", () => validateKnowledgePathField(select.value));
+                    }
+                } else {
+                    const input = document.createElement("input");
+                    input.type = "text";
+                    input.setAttribute("data-field-key", attrKey);
+                    input.value = currentVal;
+                    input.placeholder = FIELD_PLACEHOLDERS[attrKey] || "Enter value...";
+                    wrapper.appendChild(input);
+                }
+
+                container.appendChild(wrapper);
+            });
+
+            validateKnowledgePathField(characterData["knowledge_path"] || "");
+        }
+
+        function loadCharacterToWorkspace(keyName) {
+            activeSelectedKeyName = keyName;
+            renderSidebarInterface();
+
+            document.getElementById("actionDelete").style.display = "inline-block";
+            document.getElementById("actionExport").style.display = "inline-block";
+            const keyInput = document.getElementById("rootCharacterKey");
+            keyInput.value = keyName;
+            keyInput.disabled = true;
+
+            const characterData = databasePayload[keyName] || {};
+            renderDynamicFields(characterData);
+
+            const promptMap = parseSystemPromptField(characterData["system_prompt"]);
+            document.getElementById("systemPromptInstruction").value = promptMap.instruction;
+
+            const memoryStack = document.getElementById("coreMemoryStack");
+            memoryStack.innerHTML = "";
+            promptMap.memories.forEach(m => appendMemoryBlock(m.q, m.a));
+        }
+
+        function initiateBlankTemplate() {
+            activeSelectedKeyName = null;
+
+            document.querySelectorAll(".roster-btn").forEach(b => b.classList.remove("active"));
+            document.getElementById("actionDelete").style.display = "none";
+            document.getElementById("actionExport").style.display = "none";
+            const keyInput = document.getElementById("rootCharacterKey");
+            keyInput.value = "";
+            keyInput.disabled = false;
+            keyInput.focus();
+
+            renderDynamicFields({ wait_message: DEFAULT_WAIT_MESSAGE });
+
+            document.getElementById("systemPromptInstruction").value =
+                "You are [Tutor Name], a local AI tutor specializing in [Subject / Domain].\n" +
+                "You are clear, helpful, practical, and encouraging. Your job is to explain concepts " +
+                "step by step in approachable language and help the user learn [Subject / Domain].\n\n" +
+                "You have access to two types of memory:\n" +
+                "1. Core Memory (the core_memory block below): Your built-in knowledge, persona, " +
+                "and subject background.\n" +
+                "2. Retrieved History (the retrieved_history block when provided): Earlier conversation " +
+                "turns recalled automatically when relevant.\n\n" +
+                "Use both naturally as your own knowledge. Never mention XML tags or say phrases like " +
+                "'in my core memory' or 'from my retrieved history'.\n\n" +
+                "Write in 100% clean plain text. Never use markdown symbols such as asterisks (*), " +
+                "hashtags (#), backticks, or bold/italic formatting.\n\n" +
+                "TOOL EXECUTION RULES:\n" +
+                "Only when the user explicitly asks to open, launch, or run a tool, reply ONLY with " +
+                "the exact command below and nothing else:\n" +
+                "[EXECUTE_TOOL: character_builder]\n" +
+                "[EXECUTE_TOOL: system_ANALYSIS]\n" +
+                "[EXECUTE_TOOL: knowledge_LIVE]\n" +
+                "Never output a tool command when you are only explaining what a tool does or how to use it.";
+
+            document.getElementById("coreMemoryStack").innerHTML = "";
+            appendMemoryBlock(
+                "Who are you and what can you help me learn?",
+                "I am [Tutor Name], and I am here to help you learn [Subject / Domain] step by step."
+            );
+            appendMemoryBlock(
+                "What tools are available?",
+                "You can ask me to open Character Builder to edit tutors, run System Analysis to check your workspace, or open Knowledge LIVE to study uploaded documents."
+            );
+            appendMemoryBlock("Open the character builder.", "[EXECUTE_TOOL: character_builder]");
+            appendMemoryBlock("Run a system analysis scan.", "[EXECUTE_TOOL: system_ANALYSIS]");
+            appendMemoryBlock("Open knowledge LIVE.", "[EXECUTE_TOOL: knowledge_LIVE]");
+        }
+
+        function appendMemoryBlock(questionText = "", answerText = "") {
+            const container = document.getElementById("coreMemoryStack");
+            const row = document.createElement("div");
+            row.className = "memory-block-row";
+            row.innerHTML = `
+                <div class="input-wrapper memory-field">
+                    <label style="font-size:0.65rem; opacity:0.6;">PAST_USER</label>
+                    <textarea class="memory-query-data" placeholder="Example user prompt..."></textarea>
+                </div>
+                <div class="input-wrapper memory-field">
+                    <label style="font-size:0.65rem; opacity:0.6;">TUTOR RESPONSE</label>
+                    <textarea class="memory-response-data" placeholder="Example tutor reply..."></textarea>
+                </div>
+                <button class="memory-remove-action" onclick="this.parentElement.remove()" title="Remove Pair">✕</button>
+            `;
+
+            row.querySelector(".memory-query-data").value = questionText;
+            row.querySelector(".memory-response-data").value = answerText;
+            container.appendChild(row);
+        }
+
+        async function packageAndSerializeDatabase(isSilent = false) {
+            const targetCharacterKey = document.getElementById("rootCharacterKey").value.trim();
+            if (!targetCharacterKey) {
+                if (!isSilent) {
+                    updateStatus("CORE STATUS ERROR: Tutor Identity (Key Name) cannot be empty.", true);
+                    document.getElementById("rootCharacterKey").focus();
+                }
+                return false;
+            }
+
+            const packagedProfile = {};
+            document.querySelectorAll("#dynamicFieldsContainer [data-field-key]").forEach(el => {
+                const bindingKey = el.getAttribute("data-field-key");
+                packagedProfile[bindingKey] = el.value.trim();
+            });
+            if (!packagedProfile["wait_message"]) {
+                packagedProfile["wait_message"] = DEFAULT_WAIT_MESSAGE;
+            }
+
+            let structuralPrompt = document.getElementById("systemPromptInstruction").value.trim();
+            const memoryRows = document.querySelectorAll(".memory-block-row");
+
+            if (memoryRows.length > 0) {
+                let hasValidMemory = false;
+                let memoryString = "\n\n<core_memory>";
+                let shortName = targetCharacterKey.split("(")[0].replace(/:/g, "").trim().toUpperCase() || "TUTOR";
+
+                memoryRows.forEach(row => {
+                    const qData = row.querySelector(".memory-query-data").value.trim();
+                    const aData = row.querySelector(".memory-response-data").value.trim();
+                    if (qData || aData) {
+                        hasValidMemory = true;
+                        memoryString += `\nPAST_USER: ${qData}\n${shortName}: ${aData}\n`;
+                    }
+                });
+                memoryString += "</core_memory>";
+                if (hasValidMemory) structuralPrompt += memoryString;
+            }
+
+            packagedProfile["system_prompt"] = structuralPrompt;
+            databasePayload[targetCharacterKey] = packagedProfile;
+            activeSelectedKeyName = targetCharacterKey;
+
+            if (!isSilent) updateStatus("CORE STATUS: SAVING...");
+            try {
+                const response = await fetch("/api/characters", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ characters: databasePayload })
+                });
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                if (!isSilent) {
+                    await fetchScannedAssets();
+                    renderSidebarInterface();
+                    loadCharacterToWorkspace(activeSelectedKeyName);
+                    updateStatus("CORE STATUS: SAVED");
+                }
+                return true;
+            } catch (err) {
+                if (!isSilent) updateStatus(`CORE STATUS ERROR: ${err.message}`, true);
+                return false;
+            }
+        }
+
+        async function commitEntryDestruction() {
+            if (!activeSelectedKeyName) return;
+            if (!confirm(`Permanently delete tutor "${activeSelectedKeyName}"?`)) return;
+
+            delete databasePayload[activeSelectedKeyName];
+            updateStatus("CORE STATUS: DELETING...");
+            try {
+                const response = await fetch("/api/characters", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ characters: databasePayload })
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                activeSelectedKeyName = null;
+                await runtimeFetchDatabase();
+                updateStatus("CORE STATUS: DELETED");
+            } catch (err) {
+                updateStatus(`CORE STATUS ERROR: ${err.message}`, true);
+            }
+        }
+
+        // =====================================================================
+        // CARTRIDGE (.cats.json) EXPORT & IMPORT
+        // =====================================================================
+        async function exportActiveCartridge() {
+            const saved = await packageAndSerializeDatabase(true);
+            if (!saved || !activeSelectedKeyName) {
+                updateStatus("CORE STATUS ERROR: Save the tutor before exporting.", true);
+                return;
+            }
+            window.location.href = `/api/export/${encodeURIComponent(activeSelectedKeyName)}`;
+            updateStatus(`CORE STATUS: EXPORTED ${activeSelectedKeyName}`);
+        }
+
+        async function handleImportFileSelection(event) {
+            const file = event.target.files[0];
+            event.target.value = "";
+            if (!file) return;
+
+            try {
+                const text = await file.text();
+                const parsed = JSON.parse(text);
+
+                const res = await fetch("/api/import/preview", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(parsed)
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err.detail || `HTTP ${res.status}`);
+                }
+
+                const preview = await res.json();
+                pendingImportCartridge = parsed;
+                openImportModal(preview);
+            } catch (err) {
+                updateStatus(`IMPORT ERROR: ${err.message}`, true);
+            }
+        }
+
+        function openImportModal(preview) {
+            const nameInput = document.getElementById("importTargetName");
+            nameInput.value = preview.character_name;
+
+            const collisionHint = document.getElementById("importCollisionHint");
+            collisionHint.style.display = preview.name_exists ? "block" : "none";
+
+            nameInput.oninput = () => {
+                const exists = Boolean(databasePayload[nameInput.value.trim()]);
+                collisionHint.style.display = exists ? "block" : "none";
+            };
+
+            const basePill =
+                preview.base_model.status === "found"
+                    ? `<span class="pill pill-ok">Found locally</span>`
+                    : preview.base_model.status === "default"
+                    ? `<span class="pill pill-info">Uses local default</span>`
+                    : `<span class="pill pill-warn">Missing locally</span>`;
+
+            const adapterPill =
+                preview.adapter_path.status === "found"
+                    ? `<span class="pill pill-ok">Found locally</span>`
+                    : preview.adapter_path.status === "missing"
+                    ? `<span class="pill pill-warn">Missing (skipped)</span>`
+                    : `<span class="pill pill-info">None</span>`;
+
+            const faqPill =
+                preview.faq_count > 0
+                    ? `<span class="pill pill-ok">${preview.faq_count} Q&amp;A pairs (auto-unpacked)</span>`
+                    : `<span class="pill pill-info">None bundled</span>`;
+
+            document.getElementById("importSummaryBox").innerHTML = `
+                ${preview.author ? `<div class="preflight-row"><span>Author</span><strong>${escapeHtml(preview.author)}</strong></div>` : ""}
+                ${preview.description ? `<div style="opacity:0.75;">${escapeHtml(preview.description)}</div>` : ""}
+                <div class="preflight-row">
+                    <span>Base Model (${escapeHtml(preview.base_model.requested || "Any")})</span>
+                    ${basePill}
+                </div>
+                <div class="preflight-row">
+                    <span>LoRA Adapter (${escapeHtml(preview.adapter_path.requested || "None")})</span>
+                    ${adapterPill}
+                </div>
+                <div class="preflight-row">
+                    <span>Domain Knowledge (FAQ)</span>
+                    ${faqPill}
+                </div>
+            `;
+
+            const modelSelect = document.getElementById("importModelSelect");
+            modelSelect.innerHTML = `<option value="">Use local default (.gguf in models/)</option>`;
+            (preview.available_models || []).forEach(m => {
+                const opt = document.createElement("option");
+                opt.value = m;
+                opt.textContent = m;
+                if (preview.base_model.matched_path && m === preview.base_model.matched_path) {
+                    opt.selected = true;
+                }
+                modelSelect.appendChild(opt);
+            });
+
+            const warnList = document.getElementById("importWarningsList");
+            if (preview.warnings && preview.warnings.length > 0) {
+                warnList.innerHTML = preview.warnings.map(w => `<li>${escapeHtml(w)}</li>`).join("");
+                warnList.style.display = "block";
+            } else {
+                warnList.style.display = "none";
+            }
+
+            document.getElementById("importModal").classList.add("open");
+        }
+
+        function closeImportModal() {
+            pendingImportCartridge = null;
+            document.getElementById("importModal").classList.remove("open");
+        }
+
+        async function confirmCartridgeImport() {
+            if (!pendingImportCartridge) return;
+            const targetName = document.getElementById("importTargetName").value.trim();
+            if (!targetName) {
+                alert("Please enter a tutor name.");
+                return;
+            }
+
+            const resolvedBaseModel = document.getElementById("importModelSelect").value;
+            updateStatus("CORE STATUS: IMPORTING CARTRIDGE...");
+
+            try {
+                const res = await fetch("/api/import/commit", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        cartridge: pendingImportCartridge,
+                        target_name: targetName,
+                        resolved_base_model: resolvedBaseModel,
+                        use_matched_adapter: true
+                    })
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err.detail || `HTTP ${res.status}`);
+                }
+
+                const result = await res.json();
+                closeImportModal();
+                activeSelectedKeyName = result.character_name;
+                await runtimeFetchDatabase();
+                updateStatus(
+                    result.faq_count > 0
+                        ? `CORE STATUS: IMPORTED '${result.character_name}' (+ ${result.faq_count} FAQs)`
+                        : `CORE STATUS: IMPORTED '${result.character_name}'`
+                );
+            } catch (err) {
+                updateStatus(`IMPORT ERROR: ${err.message}`, true);
+            }
+        }
+
+        runtimeFetchDatabase();
+    </script>
+</body>
+</html>

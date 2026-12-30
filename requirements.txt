@@ -1,0 +1,15 @@
+# Core Web Server & API (Main App + Tools)
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.0.0
+python-multipart>=0.0.9
+
+# Local LLM & Embedding Engine (GGUF — CPU-first)
+# On Windows without a C++ compiler, install a prebuilt CPU wheel first:
+# pip install llama-cpp-python --prefer-binary --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+llama-cpp-python>=0.3.0
+
+# Knowledge LIVE (Vector Math & Document Parsers)
+numpy>=1.26.0
+pypdf>=4.0.0
+python-docx>=1.1.0
